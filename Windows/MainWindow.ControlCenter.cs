@@ -61,6 +61,7 @@ public partial class MainWindow
         NotchWrapper.PreviewMouseRightButtonUp += NotchWrapper_DismissClaudeDone;
         ClaudeCenter.AttachSoundSwitch(() => _settings?.PlayClaudeSounds ?? false, SetClaudeSounds);
         InitializeCodexJobs();
+        NotchWrapper.MouseRightButtonUp += OpenOrchestraPillMenu;
         InitializeScriptJobs();
 
         _claudeSweepTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = ClaudeSweepInterval };
@@ -90,6 +91,7 @@ public partial class MainWindow
         _claudeNotificationTimer?.Stop();
         _claudeAttentionRetry?.Stop();
         DisposeCodexJobs();
+        DisposeOrchestra();
         DisposeScriptJobs();
         DisposeAppNotifications();
         DisposePi();
@@ -278,6 +280,11 @@ public partial class MainWindow
     private bool TryHandleNotificationTap()
     {
         if (!_isClaudeNotificationVisible) return false;
+        if (IsOrchestraPillShown)
+        {
+            _transitionCoordinator.RequestView(NotchView.Orchestra, "OrchestraPill");
+            return true;
+        }
         if (IsScriptJobPillShown)
         {
             DismissScriptJobPill(openLog: _scriptJobPill?.State == ScriptJobState.Failed);
@@ -311,19 +318,20 @@ public partial class MainWindow
 
     private bool ShowCompactNotification(string title, string status, ImageSource? appIcon, bool isClaude, Func<bool>? tap,
         string? doneSessionId, string? glyph, TimeSpan? duration, Brush? accent, string? jobId = null,
-        ScriptJobStatus? scriptJob = null)
+        ScriptJobStatus? scriptJob = null, bool orchestraPill = false)
     {
         if (_allowancePill || _cleanedUp || _isGreetingActive || _isAnimating || _isExpanded || _isMusicExpanded || !CanShowClaudeAttention) return false;
         bool replacing = _isClaudeNotificationVisible &&
             (ClaudeNotificationTitle.Text != title || ClaudeNotificationStatus.Text != status ||
              NotificationAppIcon.Source != appIcon || _isClaudePill != isClaude || NotificationBellIcon.Text != (glyph ?? NotificationBellGlyph) ||
-             _codexPillId != jobId || _scriptJobPill != scriptJob);
+             _codexPillId != jobId || _scriptJobPill != scriptJob || _orchestraPill != orchestraPill);
         ResetAskSheet();
         _askSettledTimer?.Stop();
         if (ClaudeNotificationStatus.Foreground == AskAllowBrush || ClaudeNotificationStatus.Foreground == AskDenyBrush)
             ClaudeNotificationStatus.Foreground = DefaultPillStatus;
         if (replacing) KeepCompactDeparture(ClaudeNotification);
         if (jobId == null && IsCodexJobPillShown) ClearCodexPill();
+        if (!orchestraPill) ClearOrchestraPill();
         _scriptJobPill = scriptJob;
         _isClaudePeek = false;
         _isCopiedPillShown = false;
@@ -335,7 +343,7 @@ public partial class MainWindow
             ToolTipService.SetIsEnabled(ClaudeNotificationStatus, false);
         }
         ClaudeNotificationTitle.Text = title;
-        ClaudeNotificationTitle.Foreground = jobId != null || scriptJob != null ? AllowanceWhite : accent ?? UiPalette.PrimaryBrush;
+        ClaudeNotificationTitle.Foreground = jobId != null || scriptJob != null || orchestraPill ? AllowanceWhite : accent ?? UiPalette.PrimaryBrush;
         NotificationBellIcon.Foreground = accent ?? UiPalette.PrimaryBrush;
         ClaudeNotificationStatus.Text = status;
         NotificationClaudeIcon.Visibility = isClaude ? Visibility.Visible : Visibility.Collapsed;
@@ -355,15 +363,20 @@ public partial class MainWindow
             }
             _claudeNotificationToken = token;
             _isClaudeNotificationVisible = true;
+            _orchestraPill = orchestraPill;
             AnimateClaudeNotificationIn();
         }
-        else if (replacing) AnimateClaudeNotificationIn();
+        else
+        {
+            _orchestraPill = orchestraPill;
+            if (replacing) AnimateClaudeNotificationIn();
+        }
         _claudeDoneShownId = doneSessionId;
         if (jobId == null) FitNotchToPill();
 
         _claudeNotificationTimer ??= CreateClaudeNotificationTimer();
         _claudeNotificationTimer.Stop();
-        if ((jobId != null || scriptJob != null) && duration == null) return true;
+        if ((jobId != null || scriptJob != null || orchestraPill) && duration == null) return true;
         _claudeNotificationTimer.Interval = duration ?? (isClaude ? ClaudeNotificationDuration : AppNotificationDuration);
         _claudeNotificationTimer.Start();
         return true;
@@ -435,6 +448,7 @@ public partial class MainWindow
         ResetAskSheet();
         _askSettledTimer?.Stop();
         ClearCodexPill();
+        ClearOrchestraPill();
         _scriptJobPill = null;
         int token = _claudeNotificationToken;
         _isClaudePeek = false;
@@ -483,6 +497,7 @@ public partial class MainWindow
         ResetAskSheet();
         _askSettledTimer?.Stop();
         ClearCodexPill();
+        ClearOrchestraPill();
         _scriptJobPill = null;
         _claudeNotificationTimer?.Stop();
         _claudeDoneShownId = null;

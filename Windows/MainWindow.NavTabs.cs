@@ -424,8 +424,9 @@ public partial class MainWindow
             (_isClaudeView && item == ClaudeIconButton) ||
             (_isPiView && item == PiIconButton) ||
             (_isSchoolView && item == SchoolIconButton) ||
+            (IsOrchestraView && item == OrchestraIconButton) ||
             (_isAiUsageView && item == AiUsageIconButton) ||
-            (!_isAudioView && !_isTimerView && !_isSecondaryView && !_isCameraView && !_isAiUsageView && !_isClaudeView && !_isPiView && !_isSchoolView && item == HomeIconButton))
+            (!_isAudioView && !_isTimerView && !_isSecondaryView && !_isCameraView && !_isAiUsageView && !_isClaudeView && !_isPiView && !_isSchoolView && !IsOrchestraView && item == HomeIconButton))
         {
             targetOpacity = 1.0;
         }
@@ -596,11 +597,13 @@ public partial class MainWindow
             (_isAiUsageView && !visibleTokens.Contains("AiUsage")) ||
             (_isClaudeView && !visibleTokens.Contains("Claude")) ||
             (_isPiView && !visibleTokens.Contains("Pi")) ||
-            (_isSchoolView && !visibleTokens.Contains("School")))
+            (_isSchoolView && !visibleTokens.Contains("School")) ||
+            (_transitionCoordinator.TargetView == NotchView.Orchestra && !visibleTokens.Contains("Orchestra")))
         {
             NavigateToNotchView(NotchView.Media);
         }
 
+        ApplyOrchestraSetting(visibleTokens.Contains("Orchestra"));
         ResetAllNavTabTransforms();
         UpdateNavIconsActiveState();
     }

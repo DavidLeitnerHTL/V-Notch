@@ -267,6 +267,7 @@ public partial class MainWindow : Window
             ClaudeContent = ClaudeContent,
             PiContent = PiContent,
             SchoolContent = SchoolContent,
+            OrchestraContent = OrchestraContent,
             AiUsageContent = AiUsageContent,
             IsSessionCurrent = sessionId => !_cleanedUp && sessionId == _transitionCoordinator.ActiveTransitionId
         });
@@ -364,7 +365,8 @@ public partial class MainWindow : Window
         _updateCheckTimer.Tick += UpdateCheckTimer_Tick;
 
         Func<bool> isTopmostSuspended = () => _isTrayMenuOpen || _isUpdateTooltipOpen ||
-            (_clipboardTrayView?.IsContextMenuOpen ?? false) || DateTime.UtcNow < _suspendTopmostUntilUtc;
+            (_clipboardTrayView?.IsContextMenuOpen ?? false) || IsOrchestraMenuOpen ||
+            DateTime.UtcNow < _suspendTopmostUntilUtc;
         _zOrderManager = new ZOrderManager(
             getHwnd: () => _hwnd,
             isEffectivelyVisible: () => IsEffectivelyNotchVisible,
@@ -451,7 +453,7 @@ public partial class MainWindow : Window
         _hoverCollapseTimer.Stop();
         if (_isGestureActive) return;
         if (IsScreenCaptureActive) return;
-        if (IsKeyboardFocusWithin) return;
+        if (IsKeyboardFocusWithin || IsOrchestraMenuOpen) return;
         _hoverCollapseTimer.Interval = TimeSpan.FromMilliseconds(_settings.HoverCollapseDelay);
 
         if (_isDebugViewLocked || _isSecondaryView || _spotlightMorphSessionActive || _spotlightMorphOwnsNotchVisibility) return;
@@ -508,7 +510,8 @@ public partial class MainWindow : Window
     }
 
     private bool CanStartViewTransition(NotchView target, string reason) =>
-        !_isGreetingActive && !(_isDebugViewLocked && target == NotchView.Compact);
+        !_isGreetingActive && !(_isDebugViewLocked && target == NotchView.Compact) &&
+        (target != NotchView.Orchestra || _orchestraData != null);
 
     private void SetCountdownKeyboardInput(bool enabled)
     {
@@ -909,8 +912,8 @@ public partial class MainWindow : Window
             FinalizePendingCameraPreviewTeardown();
         if (args.TargetView != VNotch.Models.NotchView.Compact && args.Reason != "CountdownCompletion" &&
             ((args.FromView != VNotch.Models.NotchView.Compact && args.FromView != args.TargetView) ||
-             args.TargetView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School ||
-             args.FromView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School))
+             args.TargetView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School or VNotch.Models.NotchView.Orchestra ||
+             args.FromView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School or VNotch.Models.NotchView.Orchestra))
         {
             ExpandNotch(args.TransitionId, targetView: args.TargetView, fromView: args.FromView);
             return;

@@ -125,7 +125,7 @@ public partial class SettingsWindow
         }
     }
 
-    private static readonly string[] SupportedNavTabKeys = [NavTabMedia, "Secondary", "Timer", "AudioMixer", "Camera", "AiUsage", "Claude", "Pi", "School"];
+    private static readonly string[] SupportedNavTabKeys = [NavTabMedia, "Secondary", "Timer", "AudioMixer", "Camera", "AiUsage", "Claude", "Pi", "School", "Orchestra"];
 
     internal static List<string> ResolveFullNavTabOrder(string? rawOrder, IEnumerable<string>? knownKeys = null)
     {
@@ -149,9 +149,9 @@ public partial class SettingsWindow
         return orderTokens;
     }
 
-    private static Dictionary<string, (string LocKey, Geometry Icon)>? s_navTabDefinitions;
+    private static Dictionary<string, (string? LocKey, Geometry Icon)>? s_navTabDefinitions;
 
-    private static Dictionary<string, (string LocKey, Geometry Icon)> GetNavTabDefinitions() =>
+    private static Dictionary<string, (string? LocKey, Geometry Icon)> GetNavTabDefinitions() =>
         s_navTabDefinitions ??= new()
         {
             [NavTabMedia] = ("nav.media", CreateFrozenGeometry("M8 0L0 6V8H1V15H4V10H7V15H15V8H16V6L14 4.5V1H11V2.25L8 0ZM9 10H12V13H9V10Z")),
@@ -162,7 +162,8 @@ public partial class SettingsWindow
             ["AiUsage"] = ("nav.aiUsage", CreateFrozenGeometry("F0 M 11.2,2.0 C 6.2,2.0 3.05,5.6 3.05,9.9 C 3.05,13.6 5.4,16.6 6.0,20.2 L 6.0,21.1 C 6.0,21.65 6.45,22.0 7.0,22.0 L 14.0,22.0 C 14.55,22.0 15.0,21.65 15.0,21.1 L 15.0,20.2 L 16.5,20.2 C 18.1,20.2 19.0,19.1 19.0,17.4 L 19.0,15.2 C 19.0,14.8 19.3,14.5 19.7,14.4 L 20.9,14.0 C 21.6,13.75 21.65,12.8 21.25,12.2 L 19.4,9.2 C 19.25,8.9 19.15,8.5 19.1,8.1 C 18.7,4.5 15.6,2.0 11.2,2.0 Z M 9.5,5.45 C 9.75,5.45 9.9,5.65 10.05,6.1 L 10.6,7.6 L 12.1,8.15 C 12.6,8.3 12.6,8.7 12.1,8.85 L 10.6,9.4 L 10.05,10.9 C 9.9,11.35 9.75,11.55 9.5,11.55 C 9.25,11.55 9.1,11.35 8.95,10.9 L 8.4,9.4 L 6.9,8.85 C 6.4,8.7 6.4,8.3 6.9,8.15 L 8.4,7.6 L 8.95,6.1 C 9.1,5.65 9.25,5.45 9.5,5.45 Z M 14.25,9.95 C 14.45,9.95 14.6,10.1 14.7,10.45 L 15.1,11.5 L 16.15,11.9 C 16.55,12.05 16.55,12.45 16.15,12.6 L 15.1,13.0 L 14.7,14.05 C 14.6,14.4 14.45,14.55 14.25,14.55 C 14.05,14.55 13.9,14.4 13.8,14.05 L 13.4,13.0 L 12.35,12.6 C 11.95,12.45 11.95,12.05 12.35,11.9 L 13.4,11.5 L 13.8,10.45 C 13.9,10.1 14.05,9.95 14.25,9.95 Z")),
             ["Claude"] = ("nav.claude", CreateFrozenGeometry(ClaudeGlyph.PathData)),
             ["Pi"] = ("nav.pi", CreateFrozenGeometry(PiGlyph.PathData)),
-            ["School"] = ("nav.school", CreateFrozenGeometry(SchoolGlyph.PathData))
+            ["School"] = ("nav.school", CreateFrozenGeometry(SchoolGlyph.PathData)),
+            ["Orchestra"] = (null, OrchestraGlyph.Data)
         };
 
     private static Geometry CreateFrozenGeometry(string pathData)
@@ -260,7 +261,8 @@ public partial class SettingsWindow
             iconBox.Child = new System.Windows.Shapes.Path { Data = def.Icon, Fill = VNotch.Services.UiPalette.PrimaryBrush };
             leftStack.Children.Add(iconBox);
 
-            var titleText = new TextBlock { Text = Loc.Get(def.LocKey), Style = valueTextStyle, VerticalAlignment = VerticalAlignment.Center };
+            string title = def.LocKey == null ? token : Loc.Get(def.LocKey);
+            var titleText = new TextBlock { Text = title, Style = valueTextStyle, VerticalAlignment = VerticalAlignment.Center };
             leftStack.Children.Add(titleText);
 
             rowGrid.Children.Add(leftStack);
