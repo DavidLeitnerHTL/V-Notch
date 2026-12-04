@@ -79,9 +79,7 @@ public partial class MainWindow
         if (enabled && (_codexRunning.Count > 0 || _codexFinished.Count > 0 || IsCodexJobPillShown)) _codexJobClock?.Start();
         else _codexJobClock?.Stop();
 
-        // A live Claude session owns the notch: Codex workers are its helpers and never cover it.
-        if (!enabled || !CanShowClaudeAttention || _isExpanded || _isMusicExpanded || _isAnimating || _isGreetingActive ||
-            _claudeLiveSession != null)
+        if (!enabled || !CanShowClaudeAttention || _isExpanded || _isMusicExpanded || _isAnimating || _isGreetingActive)
         {
             if (IsCodexJobPillShown) AnimateClaudeNotificationOut();
             return;
@@ -115,11 +113,7 @@ public partial class MainWindow
                     isClaude: false, tap: null, doneSessionId: null, glyph: null, duration: null, accent: null, jobId: lead.Id)) return;
             _codexShownJobs = jobs;
             SetCodexJobDetails(expanded);
-            if (!expanded && NotchBorder.IsMouseOver)
-            {
-                OnNotchHoverForClaudePeek(entered: true);
-                OnCodexJobHover(entered: true);
-            }
+            if (!expanded && NotchBorder.IsMouseOver) OnCodexJobHover(entered: true);
         }
         // The status is measured once per job change. Tabular numerals keep the clock fixed between ticks.
         ClaudeNotificationStatus.Text = CodexJobStatus(jobs.Count, lead, now);

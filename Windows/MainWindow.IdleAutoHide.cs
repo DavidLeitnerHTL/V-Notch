@@ -89,7 +89,7 @@ public partial class MainWindow
             return false;
 
         if (_isCountdownRunning || IsCountdownCompletionVisualActive || IsAppNotificationBannerActive ||
-            RunningScriptJob != null || HasRunningOrchestraJob)
+            RunningScriptJob != null || HasRunningOrchestraJob || (_orchestraData != null && _claudeLiveSession != null))
             return false;
 
         if (_idlePointerInRevealZone || NotchWrapper.IsMouseOver)

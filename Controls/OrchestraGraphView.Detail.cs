@@ -67,6 +67,7 @@ internal sealed partial class OrchestraGraphView
         {
             var content = node.Kind switch
             {
+                "claude" => ClaudeDetails(),
                 "budget" => BudgetDetails(),
                 "queue" => QueueDetails(),
                 "supervisor" => SupervisorDetails(),

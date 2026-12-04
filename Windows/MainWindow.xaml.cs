@@ -1755,8 +1755,8 @@ public partial class MainWindow : Window
             double islandTop = Math.Max(0, (GetCollapsedHeight() - 22) / 2.0);
             MusicCompactContent.VerticalAlignment = VerticalAlignment.Top;
             MusicCompactContent.Margin = islandMode ? new Thickness(12, islandTop, 12, 0) : new Thickness(8, 4, 8, 4);
-            // The Claude star sits exactly in the cover's slot.
-            if (ClaudeLive != null) ClaudeLive.Margin = MusicCompactContent.Margin;
+            // The Orchestra glyph sits in the cover's slot.
+            if (OrchestraLive != null) OrchestraLive.Margin = MusicCompactContent.Margin;
         }
 
         if (CompactHoverInfo != null)
@@ -1934,7 +1934,7 @@ public partial class MainWindow : Window
         _hoverCollapseTimer.Interval = TimeSpan.FromMilliseconds(_settings.HoverCollapseDelay);
         AnimateNotchHover(true);
         QueueHoverExpand();
-        OnNotchHoverForClaudePeek(entered: true);
+        OnNotchHoverForOrchestraPeek(entered: true);
         OnCodexJobHover(entered: true);
     }
 
@@ -1942,7 +1942,7 @@ public partial class MainWindow : Window
     {
         CancelUncapturedNotchDrag();
         if (_isGestureActive) return;
-        OnNotchHoverForClaudePeek(entered: false);
+        OnNotchHoverForOrchestraPeek(entered: false);
         OnCodexJobHover(entered: false);
         if (IsScreenCaptureActive)
         {

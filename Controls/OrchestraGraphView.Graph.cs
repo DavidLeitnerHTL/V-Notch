@@ -164,41 +164,6 @@ internal sealed partial class OrchestraGraphView
         return graph;
     }
 
-    private FrameworkElement ClaudeCard()
-    {
-        var lead = _snapshot.Active.FirstOrDefault() ?? _snapshot.Runs.FirstOrDefault(r => r.WorkingDirectory != null);
-        var title = Text("Claude", _compact ? 13 : 20, _compact ? ClaudeTint : Ink, bold: true);
-        UIElement content = title;
-        if (!_compact)
-        {
-            var budget = _snapshot.Budget.Claude;
-            content = Stack(Text("ORCHESTRATOR", 11, ClaudeTint, bold: true), title,
-                Horizontal(Text($"5 h  {Percent(budget?.FiveHour)}", 12, Muted), Text($"Week  {Percent(budget?.Week)}", 12, Muted)));
-        }
-        var button = Button("Open Claude in Terminal", () =>
-        {
-            var session = ResolveClaudeSession?.Invoke(lead) ?? default;
-            ClaudeAction(() => OrchestraActions.OpenClaude(session.Directory ?? lead?.WorkingDirectory, session.SessionId, session.Title));
-        },
-            content, surface: true, height: _compact ? 29 : 80);
-        button.ToolTip = "Open Claude in Terminal";
-        var menu = AttachMenu(button,
-            new("Budget details", () => Select(BudgetNode)),
-            new("Show recent commits", () => ClaudeAction(() => OrchestraActions.ShowCommits(ClaudeDirectory(lead)))),
-            new("New session in project", () => ClaudeAction(() => OrchestraActions.StartClaude(ClaudeDirectory(lead)))));
-        var card = Push(button, MenuButton(menu, "Claude actions"));
-        card.Width = _compact ? 114 : 288;
-        card.HorizontalAlignment = HorizontalAlignment.Center;
-        return card;
-    }
-
-    private string? ClaudeDirectory(OrchestraRun? run) => ResolveClaudeSession?.Invoke(run).Directory ?? run?.WorkingDirectory;
-
-    private void ClaudeAction(Func<bool> open)
-    {
-        if (!open()) MessageBox.Show("The terminal could not be opened.", "Orchestra", MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-
     private FrameworkElement WorkerCard(Node node)
     {
         var active = _snapshot.Active.Where(run => Node.Of(run) == node).ToArray();

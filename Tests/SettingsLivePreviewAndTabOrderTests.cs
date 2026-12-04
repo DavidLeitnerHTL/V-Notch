@@ -46,7 +46,7 @@ public sealed class SettingsLivePreviewAndTabOrderTests
     {
         List<string> fromNull = SettingsWindow.ResolveFullNavTabOrder(null);
         // The fork's default order puts its own tabs right after the system tab.
-        Assert.Equal(new[] { "Media", "Secondary", "Timer", "Claude", "Pi", "School", "AudioMixer", "Camera", "AiUsage", "Orchestra" }, fromNull);
+        Assert.Equal(new[] { "Media", "Secondary", "Timer", "Orchestra", "Claude", "Pi", "School", "AudioMixer", "Camera", "AiUsage" }, fromNull);
 
         List<string> deduplicated = SettingsWindow.ResolveFullNavTabOrder("Media,camera,Timer,CAMERA,Secondary,aiusage,AIUSAGE");
         Assert.Equal(new[] { "Media", "camera", "Timer", "Secondary", "aiusage", "AudioMixer", "Claude", "Pi", "School", "Orchestra" }, deduplicated);

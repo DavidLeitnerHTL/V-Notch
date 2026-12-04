@@ -56,7 +56,6 @@ internal sealed partial class OrchestraGraphView : UserControl
     private int _lastRunClickAt;
 
     public event Action? OpenLargeRequested;
-    internal Func<OrchestraRun?, (string? Directory, string? SessionId, string? Title)>? ResolveClaudeSession { get; set; }
     internal bool IsMenuOpen { get; private set; }
 
     public OrchestraGraphView(bool compact, OrchestraData data)
@@ -75,6 +74,7 @@ internal sealed partial class OrchestraGraphView : UserControl
         _clock.Tick += (_, _) =>
         {
             foreach (var (label, read) in _clocks) label.Text = read();
+            RefreshClaudeTokens();
         };
         IsVisibleChanged += (_, _) =>
         {
@@ -152,6 +152,7 @@ internal sealed partial class OrchestraGraphView : UserControl
         _timelineRun = null;
         _shownSteps = [];
         _clocks.Clear();
+        _claudeTokenRow = null;
         var offsets = preserveScroll ? _scrolls.Select(s => s.VerticalOffset).ToArray() : [];
         _scrolls.Clear();
         _root.Children.Clear();
@@ -180,11 +181,13 @@ internal sealed partial class OrchestraGraphView : UserControl
         for (int i = 0; i < Math.Min(offsets.Length, _scrolls.Count); i++)
             _scrolls[i].ScrollToVerticalOffset(offsets[i]);
         SyncClock();
+        RefreshClaudeTokens();
     }
 
     private void SyncClock()
     {
-        if (IsVisible && _clocks.Count != 0) _clock.Start();
+        if (IsVisible && (_clocks.Count != 0 ||
+            _claudeTokenRow != null && _claudeSessions.FirstOrDefault()?.TranscriptPath is { Length: > 0 })) _clock.Start();
         else _clock.Stop();
     }
 

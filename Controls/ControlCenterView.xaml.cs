@@ -64,7 +64,6 @@ public partial class ControlCenterView : UserControl, IDisposable
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _clockTimer;
     private readonly Dictionary<string, bool> _expanded = new(StringComparer.Ordinal);
-    private readonly List<(TextBlock Label, DateTime StartedUtc)> _elapsedLabels = new();
     private readonly List<WifiNetwork> _wifiScratch = new();
     // Picks on a question card, by request id, kept while other sessions redraw the list.
     private readonly Dictionary<string, ClaudeQuestionAnswers> _questionPicks = new(StringComparer.Ordinal);
@@ -120,7 +119,7 @@ public partial class ControlCenterView : UserControl, IDisposable
         _refreshTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = RefreshInterval };
         _refreshTimer.Tick += (_, _) => Refresh();
         _clockTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
-        _clockTimer.Tick += (_, _) => UpdateElapsedLabels();
+        _clockTimer.Tick += (_, _) => UpdateAccountElapsed();
 
         IsVisibleChanged += OnIsVisibleChanged;
         Loc.LanguageChanged += OnLanguageChanged;
@@ -227,7 +226,6 @@ public partial class ControlCenterView : UserControl, IDisposable
         _wifiLoops.StopAll();
         _bluetoothLoops.StopAll();
         _backdrop?.SetDrifting(false);
-        StopTokenClock();
         StopCodexClock();
         DisposeCodexAccounts();
         StopClaudeFaceMotion();
@@ -275,7 +273,6 @@ public partial class ControlCenterView : UserControl, IDisposable
             if (Page == ControlCenterPage.Claude)
             {
                 RefreshUsage(UsageViewMinAge);
-                RefreshTokens();
                 StartCodexClock();
                 if (_resetStates.Count > 0) StartResetFeedback();
             }
@@ -300,7 +297,6 @@ public partial class ControlCenterView : UserControl, IDisposable
             _clockTimer.Stop();
             StopLiveTexts();
             if (_outputOpen) SetOutputOpen(false);
-            StopTokenClock();
             StopCodexClock();
             StopResetFeedback();
             StopClaudeFaceMotion(rememberValues: true);
@@ -1996,24 +1992,13 @@ public partial class ControlCenterView : UserControl, IDisposable
         foreach (var id in gone) _questionPicks.Remove(id);
     }
 
-    /// <summary>
-    /// A running clock just ticks: the swap animation other values use would blank it out every second.
-    /// The digits are tabular, so the width holds still.
-    /// </summary>
-    private void UpdateElapsedLabels()
-    {
-        DateTime now = DateTime.UtcNow;
-        foreach (var (label, started) in _elapsedLabels) SetRollingDetailText(label, FormatElapsed(now - started));
-        UpdateAccountElapsed();
-    }
-
     private void UpdateClaudeClock()
     {
         if (!IsVisible) return;
-        if (_elapsedLabels.Count > 0 || (!_accountsOpen && _accountTurnStarted.HasValue) ||
+        if ((!_accountsOpen && _accountTurnStarted.HasValue) ||
             (_accountsOpen && _runningCodexJobs.Count > 0))
         {
-            UpdateElapsedLabels();
+            UpdateAccountElapsed();
             if (!_clockTimer.IsEnabled) _clockTimer.Start();
         }
         else _clockTimer.Stop();

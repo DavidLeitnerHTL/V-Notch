@@ -1343,7 +1343,7 @@ public partial class MainWindow
         if (IsOrchestraPillShown) return NotchView.Orchestra;
         // Tapping a Claude alert, or the closed notch while Claude works, opens what it is about.
         if (_isClaudeNotificationVisible && (_isClaudePill || IsCodexJobPillShown)) return VNotch.Models.NotchView.Claude;
-        if (_claudeLiveSession != null && ClaudeLive.IsVisible) return VNotch.Models.NotchView.Claude;
+        if (OrchestraLive.IsVisible || _isOrchestraPeek || IsClaudeDonePillShown) return NotchView.Orchestra;
 
         if (_settings.ReopenLastViewOnExpand)
         {

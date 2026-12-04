@@ -44,7 +44,7 @@ public partial class SettingsWindow : Window
     }
 
     private const string LogCategory = "SETTINGS";
-    private const string DefaultNavTabs = "Media,Secondary,Timer,Claude,Pi,School,AudioMixer,Camera";
+    private const string DefaultNavTabs = NotchSettings.DefaultVisibleNavTabs;
     private const string SubtitlePriorityDataFormat = "SubtitlePriorityItem";
     private const string NavTabMedia = "Media";
     private const string WidgetClock = "clock";

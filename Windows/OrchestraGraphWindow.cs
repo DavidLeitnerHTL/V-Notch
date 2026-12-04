@@ -5,6 +5,7 @@ using System.Windows.Media;
 using VNotch.Controls;
 using VNotch.Services;
 using VNotch.Services.Orchestra;
+using VNotch.Services.ClaudeCode;
 
 namespace VNotch;
 
@@ -30,13 +31,14 @@ internal sealed class OrchestraGraphWindow : Window
         };
     }
 
-    public Func<OrchestraRun?, (string? Directory, string? SessionId, string? Title)>? ResolveClaudeSession
+    public Func<ClaudeLimitWindow?>? ReadClaudeLimit
     {
-        get => _view.ResolveClaudeSession;
-        set => _view.ResolveClaudeSession = value;
+        get => _view.ReadClaudeLimit;
+        set => _view.ReadClaudeLimit = value;
     }
 
     public void Update(OrchestraSnapshot snapshot) => _view.Update(snapshot);
+    public void UpdateClaudeSessions(IReadOnlyList<ClaudeSession> sessions) => _view.UpdateClaudeSessions(sessions);
 
     public void ShowSelectionFrom(OrchestraGraphView compactView) => _view.ShowSelectionFrom(compactView);
 }

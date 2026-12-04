@@ -88,6 +88,9 @@ public partial class MainWindow
         ResetAskSheet();
         _askSettledTimer?.Stop();
         _claudeSweepTimer?.Stop();
+        _orchestraLiveClock?.Stop();
+        _orchestraPeekTimer?.Stop();
+        _claudeDoneReturnTimer?.Stop();
         _claudeNotificationTimer?.Stop();
         _claudeAttentionRetry?.Stop();
         DisposeCodexJobs();
@@ -179,7 +182,7 @@ public partial class MainWindow
     private void OnClaudeSessionsChanged() => Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
     {
         if (_claudeTracker == null || _cleanedUp) return;
-        UpdateClaudeLive();
+        UpdateOrchestraClaudeSessions();
         PruneClaudeDone();
         SyncClaudeAskPill();
         bool waiting = _claudeTracker.GetPending().Count > 0;
@@ -273,6 +276,8 @@ public partial class MainWindow
     private void OnClaudeTurnFinished(ClaudeSession session) => Dispatcher.BeginInvoke(() =>
     {
         PlayClaudeSound(ClaudeSound.Done);
+        if (_orchestraData == null) return;
+        WakeFromIdle();
         RememberClaudeDone(session);
     });
 
@@ -280,8 +285,9 @@ public partial class MainWindow
     private bool TryHandleNotificationTap()
     {
         if (!_isClaudeNotificationVisible) return false;
-        if (IsOrchestraPillShown)
+        if (IsOrchestraPillShown || _isOrchestraPeek || IsClaudeDonePillShown)
         {
+            if (_claudeDoneShownId is { } sessionId) ForgetClaudeDone(sessionId);
             _transitionCoordinator.RequestView(NotchView.Orchestra, "OrchestraPill");
             return true;
         }
@@ -295,8 +301,6 @@ public partial class MainWindow
             _transitionCoordinator.RequestView(NotchView.Claude, "CodexJobPill");
             return true;
         }
-        // Tapping a finished turn counts as seen, even when its window cannot come up and the notch opens instead.
-        if (_claudeDoneShownId is { } done) ForgetClaudeDone(done);
         IntPtr foregroundBefore = OverlayWindowController.GetForegroundWindowHandle();
         if (_notificationTap is not { } tap || !tap()) return false;
         PlayNotificationDrop(foregroundBefore);
@@ -333,7 +337,7 @@ public partial class MainWindow
         if (jobId == null && IsCodexJobPillShown) ClearCodexPill();
         if (!orchestraPill) ClearOrchestraPill();
         _scriptJobPill = scriptJob;
-        _isClaudePeek = false;
+        _isOrchestraPeek = false;
         _isCopiedPillShown = false;
         _askRequest = null;
         _codexPillId = jobId;
@@ -451,7 +455,7 @@ public partial class MainWindow
         ClearOrchestraPill();
         _scriptJobPill = null;
         int token = _claudeNotificationToken;
-        _isClaudePeek = false;
+        _isOrchestraPeek = false;
         _isCopiedPillShown = false;
         _askRequest = null;
         _claudeDoneShownId = null;
@@ -501,6 +505,7 @@ public partial class MainWindow
         _scriptJobPill = null;
         _claudeNotificationTimer?.Stop();
         _claudeDoneShownId = null;
+        _isOrchestraPeek = false;
         _isCopiedPillShown = false;
         _askRequest = null;
         if (_allowancePill) SetAllowancePill(null);
