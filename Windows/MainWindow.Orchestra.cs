@@ -36,6 +36,7 @@ public partial class MainWindow
         if (_claudeTracker == null) return;
         bool wasLive = _claudeLiveSession != null;
         _orchestraClaudeSessions = ControlCenterView.FocusOrder(_claudeTracker.GetSessions(), pinned: null);
+        PokeAgentsSnapshot(_orchestraClaudeSessions);
         _claudeLiveSessions = _orchestraClaudeSessions
             .Where(s => s.Status is ClaudeSessionStatus.Working or ClaudeSessionStatus.Waiting).ToList();
         if (!wasLive && _claudeLiveSession != null && _orchestraData != null) WakeFromIdle();
@@ -123,10 +124,12 @@ public partial class MainWindow
         SyncCodexJobs();
         UpdateOrchestraClaudeSessions();
         PresentOrchestra(data);
+        StartAgentsSnapshot(data);
     }
 
     private void DisposeOrchestra()
     {
+        StopAgentsSnapshot();
         _orchestraClock?.Stop();
         _orchestraWindow?.Close();
         _orchestraWindow = null;
