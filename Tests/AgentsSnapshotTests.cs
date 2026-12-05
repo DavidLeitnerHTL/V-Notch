@@ -211,19 +211,6 @@ public sealed class AgentsSnapshotTests
     }
 
     [Fact]
-    public void WriterReportsEverySnapshotItWrites()
-    {
-        string path = Path.Combine(Path.GetTempPath(), $"agents-{Guid.NewGuid():N}.json");
-        var built = AgentsSnapshotBuilder.Build(Inputs());
-        using var writer = new AgentsSnapshotWriter(path, () => built);
-        AgentsSnapshot? seen = null;
-        writer.Written += snapshot => seen = snapshot;
-        writer.WriteNow();
-        File.Delete(path);
-        Assert.Same(built, seen);
-    }
-
-    [Fact]
     public void SpanRecorderOpensAndClosesWorkingSpans()
     {
         var recorder = new ClaudeSpanRecorder();

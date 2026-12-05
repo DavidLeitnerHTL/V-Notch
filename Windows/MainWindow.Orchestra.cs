@@ -16,10 +16,8 @@ namespace VNotch;
 
 public partial class MainWindow
 {
-    private const double OrchestraViewWidth = 520;
     private static readonly ImageSource OrchestraPillIcon = CreateOrchestraPillIcon();
     private OrchestraData? _orchestraData;
-    private AgentsGlanceView? _orchestraView;
     private DispatcherTimer? _orchestraClock;
     private bool _orchestraPill;
     private string? _orchestraPillRunId;
@@ -87,7 +85,6 @@ public partial class MainWindow
         if (_bubbleOpen && _bubbleActivity == LiveActivity.Claude) UpdateBubbleContent();
     }
 
-    private bool IsOrchestraView => _transitionCoordinator?.CurrentView == NotchView.Orchestra;
     private bool IsOrchestraPillShown => _isClaudeNotificationVisible && _orchestraPill;
     private bool HasRunningOrchestraJob => _settings?.ShowCodexJobsInNotch == true && _orchestraData?.Snapshot.Active.Count > 0;
 
@@ -106,11 +103,6 @@ public partial class MainWindow
 
         var data = new OrchestraData();
         _orchestraData = data;
-        var view = new AgentsGlanceView();
-        _orchestraView = view;
-        view.OpenAppRequested += OpenAgentsApp;
-        view.ContentSizeChanged += ScheduleOrchestraLayout;
-        OrchestraContent.Children.Add(view);
         _orchestraClock ??= CreateOrchestraClock();
         data.Changed += () => Dispatcher.BeginInvoke(DispatcherPriority.Background, () => PresentOrchestra(data));
         if (IsCodexJobPillShown) AnimateClaudeNotificationOut();
@@ -124,13 +116,6 @@ public partial class MainWindow
     {
         StopAgentsSnapshot();
         _orchestraClock?.Stop();
-        if (_orchestraView != null)
-        {
-            _orchestraView.OpenAppRequested -= OpenAgentsApp;
-            _orchestraView.ContentSizeChanged -= ScheduleOrchestraLayout;
-            OrchestraContent.Children.Remove(_orchestraView);
-            _orchestraView = null;
-        }
         _orchestraData?.Dispose();
         _orchestraData = null;
     }
@@ -210,12 +195,6 @@ public partial class MainWindow
         _orchestraPill = false;
         _orchestraPillRunId = null;
         Typography.SetNumeralAlignment(ClaudeNotificationStatus, FontNumeralAlignment.Normal);
-    }
-
-    private void OrchestraIconButton_Click(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        if (_orchestraData != null && !IsOrchestraView) NavigateToNotchView(NotchView.Orchestra);
     }
 
     private void OpenOrchestraPillMenu(object sender, MouseButtonEventArgs e)

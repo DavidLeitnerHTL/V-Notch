@@ -12,7 +12,6 @@ public enum NotchView
     Pi,
     School,
     AiUsage,
-    Orchestra,
 }
 
 public enum NotchShapeState

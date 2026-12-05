@@ -18,7 +18,7 @@ namespace VNotch.Tests;
 public sealed class OrchestraClaudeSessionTests
 {
     [Fact]
-    public void ClaudeHooksDriveTheCompactPillAndGlance() => SharedStaTestRunner.RunAsync(async ct =>
+    public void ClaudeHooksDriveTheCompactPillAndClaudeTab() => SharedStaTestRunner.RunAsync(async ct =>
     {
         await using var fixture = Create();
         using var transcript = new TemporaryTranscript();
@@ -47,7 +47,7 @@ public sealed class OrchestraClaudeSessionTests
             await WpfFrameWaiter.UntilAsync(() => window.OrchestraLive.IsVisible && window.OrchestraLiveStatus.Text.Length > 0,
                 "Orchestra running pill", ct);
             Assert.Equal(Loc.Get("claude.status.thinking"), window.OrchestraLiveStatus.Text);
-            Assert.Equal(NotchView.Orchestra, Invoke(window, "DetermineTargetExpandedView"));
+            Assert.Equal(NotchView.Claude, Invoke(window, "DetermineTargetExpandedView"));
             window.UpdateLayout();
             var elapsed = window.OrchestraLiveElapsed;
             var elapsedBounds = elapsed.TransformToAncestor(window.NotchBorder).TransformBounds(new Rect(elapsed.RenderSize));
@@ -55,11 +55,9 @@ public sealed class OrchestraClaudeSessionTests
             Capture(window.NotchWrapper, "working-pill");
 
             Invoke(window, "ExpandNotch", null, null, NotchView.Compact);
-            await WaitFor(NotchView.Orchestra);
-            await WpfFrameWaiter.UntilAsync(() => Labels(window.OrchestraContent).Contains("Rückblick auf gestern"),
-                "Claude row in the Agents glance", ct);
-            Assert.Contains(Labels(window.OrchestraContent), t => t == "AI" || t.EndsWith("/  AI", StringComparison.Ordinal));
-            Assert.DoesNotContain("Notes", Labels(window.OrchestraContent));
+            await WaitFor(NotchView.Claude);
+            var openAgents = Assert.Single(Visuals(window.ClaudeContent).OfType<Button>(), b => Equals(b.Tag, "open-agents"));
+            Assert.True(openAgents.IsVisible);
             Capture(window.NotchBorder, "working-panel");
 
             window.SetDebugViewLock(false);
@@ -71,9 +69,7 @@ public sealed class OrchestraClaudeSessionTests
                 "Orchestra done pill", ct);
             Capture(window.NotchWrapper, "done-pill");
             Assert.Equal(true, Invoke(window, "TryHandleNotificationTap"));
-            await WaitFor(NotchView.Orchestra);
-            await WpfFrameWaiter.UntilAsync(() => Labels(window.OrchestraContent).Contains("Nothing running"),
-                "finished session leaves the glance", ct);
+            await WaitFor(NotchView.Claude);
             Capture(window.NotchBorder, "done-panel");
         }
         finally { AnimationConfig.SetReduceMotion(reduced); }

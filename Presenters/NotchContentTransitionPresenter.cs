@@ -16,7 +16,6 @@ public sealed class NotchContentViewRefs
     public FrameworkElement? ClaudeContent { get; init; }
     public FrameworkElement? PiContent { get; init; }
     public FrameworkElement? SchoolContent { get; init; }
-    public FrameworkElement? OrchestraContent { get; init; }
     public FrameworkElement? AiUsageContent { get; init; }
     public FrameworkElement? TimerContent { get; init; }
     public FrameworkElement? AudioContent { get; init; }
@@ -518,7 +517,6 @@ public sealed class NotchContentTransitionPresenter : IDisposable
             NotchView.Claude => _refs.ClaudeContent,
             NotchView.Pi => _refs.PiContent,
             NotchView.School => _refs.SchoolContent,
-            NotchView.Orchestra => _refs.OrchestraContent,
             NotchView.AiUsage => _refs.AiUsageContent,
             NotchView.Secondary => _refs.SecondaryContent,
             _ => null
@@ -532,7 +530,6 @@ public sealed class NotchContentTransitionPresenter : IDisposable
         if (_refs.ClaudeContent != null) list.Add(_refs.ClaudeContent);
         if (_refs.PiContent != null) list.Add(_refs.PiContent);
         if (_refs.SchoolContent != null) list.Add(_refs.SchoolContent);
-        if (_refs.OrchestraContent != null) list.Add(_refs.OrchestraContent);
         if (_refs.AiUsageContent != null) list.Add(_refs.AiUsageContent);
         if (_refs.TimerContent != null) list.Add(_refs.TimerContent);
         if (_refs.AudioContent != null) list.Add(_refs.AudioContent);

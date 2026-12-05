@@ -50,9 +50,9 @@ public partial class MainWindow
     {
         var open = new GlassClipGrid { Name = "OpenShellContent", Opacity = 0, UseLayoutRounding = false };
         FrameworkElement[] elements = [ExpandedContent, TimerContent, SecondaryContent, CameraContent,
-            ClaudeContent, PiContent, SchoolContent, OrchestraContent, AudioContent,
+            ClaudeContent, PiContent, SchoolContent, AudioContent,
             NavIconsPanel, NavIconsBackground, SharedSettingsHost,
-            SystemBackdrop, HomeBackdrop, SchoolBackdrop, ClaudeBackdrop, AgentsBackdrop];
+            SystemBackdrop, HomeBackdrop, SchoolBackdrop, ClaudeBackdrop];
         foreach (var element in elements)
         {
             ((Panel)element.Parent).Children.Remove(element);

@@ -267,7 +267,6 @@ public partial class MainWindow : Window
             ClaudeContent = ClaudeContent,
             PiContent = PiContent,
             SchoolContent = SchoolContent,
-            OrchestraContent = OrchestraContent,
             AiUsageContent = AiUsageContent,
             IsSessionCurrent = sessionId => !_cleanedUp && sessionId == _transitionCoordinator.ActiveTransitionId
         });
@@ -510,8 +509,7 @@ public partial class MainWindow : Window
     }
 
     private bool CanStartViewTransition(NotchView target, string reason) =>
-        !_isGreetingActive && !(_isDebugViewLocked && target == NotchView.Compact) &&
-        (target != NotchView.Orchestra || _orchestraData != null);
+        !_isGreetingActive && !(_isDebugViewLocked && target == NotchView.Compact);
 
     private void SetCountdownKeyboardInput(bool enabled)
     {
@@ -912,8 +910,8 @@ public partial class MainWindow : Window
             FinalizePendingCameraPreviewTeardown();
         if (args.TargetView != VNotch.Models.NotchView.Compact && args.Reason != "CountdownCompletion" &&
             ((args.FromView != VNotch.Models.NotchView.Compact && args.FromView != args.TargetView) ||
-             args.TargetView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School or VNotch.Models.NotchView.Orchestra ||
-             args.FromView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School or VNotch.Models.NotchView.Orchestra))
+             args.TargetView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School ||
+             args.FromView is VNotch.Models.NotchView.Secondary or VNotch.Models.NotchView.Camera or VNotch.Models.NotchView.AiUsage or VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School))
         {
             ExpandNotch(args.TransitionId, targetView: args.TargetView, fromView: args.FromView);
             return;

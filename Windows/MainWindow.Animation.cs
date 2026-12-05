@@ -16,7 +16,7 @@ public partial class MainWindow
 {
 
     #region Notch Expand/Collapse
-    private enum LastExpandedView { Primary, Secondary, Timer, Audio, Camera, AiUsage, Claude, Pi, School, Orchestra }
+    private enum LastExpandedView { Primary, Secondary, Timer, Audio, Camera, AiUsage, Claude, Pi, School }
     private LastExpandedView _lastExpandedViewBeforeCollapse = LastExpandedView.Primary;
 
     private const double ExpandedContentHorizontalInset = 16;
@@ -856,14 +856,6 @@ public partial class MainWindow
             ResizeHostWindowHeight(_schoolViewHeight);
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, SettleSchoolNotchToFit);
         }
-        else if (effectiveTarget == NotchView.Orchestra)
-        {
-            _isTimerView = false;
-            _isSecondaryView = false;
-            _isAudioView = false;
-            VNotch.Presenters.NotchContentTransitionPresenter.ClearTransformAndEffects(OrchestraContent);
-            ResizeHostWindowHeight(MeasureOrchestraViewHeight());
-        }
         else if (effectiveTarget == VNotch.Models.NotchView.AiUsage)
         {
             _isTimerView = false;
@@ -1033,7 +1025,6 @@ public partial class MainWindow
                 VNotch.Models.NotchView.Claude => LastExpandedView.Claude,
                 VNotch.Models.NotchView.Pi => LastExpandedView.Pi,
                 VNotch.Models.NotchView.School => LastExpandedView.School,
-                NotchView.Orchestra => LastExpandedView.Orchestra,
                 _ => LastExpandedView.Primary
             };
         }
@@ -1085,7 +1076,7 @@ public partial class MainWindow
         _shellState.UpdateExpandedWidth(IsNoWidgetMode, _isLyricsActive, _isMusicExpanded);
 
         bool openingFittedPage = !switchingExpandedViews && effectiveTarget is
-            VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School or NotchView.Orchestra;
+            VNotch.Models.NotchView.Claude or VNotch.Models.NotchView.Pi or VNotch.Models.NotchView.School;
         if (openingFittedPage)
         {
             // Refresh the destination while the compact shell still hides the open layer.
@@ -1326,7 +1317,6 @@ public partial class MainWindow
 
     private LastExpandedView DetermineCurrentExpandedView()
     {
-        if (IsOrchestraView) return LastExpandedView.Orchestra;
         if (_isAiUsageView) return LastExpandedView.AiUsage;
         if (_isCameraView) return LastExpandedView.Camera;
         if (_isClaudeView) return LastExpandedView.Claude;
@@ -1340,10 +1330,10 @@ public partial class MainWindow
 
     private VNotch.Models.NotchView DetermineTargetExpandedView()
     {
-        if (IsOrchestraPillShown) return NotchView.Orchestra;
-        // Tapping a Claude alert, or the closed notch while Claude works, opens what it is about.
-        if (_isClaudeNotificationVisible && (_isClaudePill || IsCodexJobPillShown)) return VNotch.Models.NotchView.Claude;
-        if (OrchestraLive.IsVisible || _isOrchestraPeek || IsClaudeDonePillShown) return NotchView.Orchestra;
+        // Tapping a Claude or worker alert, or the closed notch while Claude works, opens the Claude tab; its Agents
+        // button leads on to the app.
+        if (IsOrchestraPillShown || (_isClaudeNotificationVisible && (_isClaudePill || IsCodexJobPillShown)) ||
+            OrchestraLive.IsVisible || _isOrchestraPeek || IsClaudeDonePillShown) return VNotch.Models.NotchView.Claude;
 
         if (_settings.ReopenLastViewOnExpand)
         {
@@ -1356,7 +1346,6 @@ public partial class MainWindow
                 LastExpandedView.Claude => VNotch.Models.NotchView.Claude,
                 LastExpandedView.Pi => VNotch.Models.NotchView.Pi,
                 LastExpandedView.School => VNotch.Models.NotchView.School,
-                LastExpandedView.Orchestra when _orchestraData != null => NotchView.Orchestra,
                 LastExpandedView.AiUsage => VNotch.Models.NotchView.AiUsage,
                 _ => VNotch.Models.NotchView.Media
             };
@@ -1649,7 +1638,6 @@ public partial class MainWindow
         VNotch.Presenters.NotchContentTransitionPresenter.ResetElementVisualState(ClaudeContent);
         VNotch.Presenters.NotchContentTransitionPresenter.ResetElementVisualState(PiContent);
         VNotch.Presenters.NotchContentTransitionPresenter.ResetElementVisualState(SchoolContent);
-        VNotch.Presenters.NotchContentTransitionPresenter.ResetElementVisualState(OrchestraContent);
         if (AiUsageContent != null)
             VNotch.Presenters.NotchContentTransitionPresenter.ResetElementVisualState(AiUsageContent);
 
@@ -1834,7 +1822,6 @@ public partial class MainWindow
             NotchView.Claude => PrepareForkExpansion(ClaudeContent, effectiveTarget, switchingExpandedViews, currentHeight),
             NotchView.Pi => PrepareForkExpansion(PiContent, effectiveTarget, switchingExpandedViews, currentHeight),
             NotchView.School => PrepareForkExpansion(SchoolContent, effectiveTarget, switchingExpandedViews, currentHeight),
-            NotchView.Orchestra => PrepareForkExpansion(OrchestraContent, effectiveTarget, switchingExpandedViews, currentHeight),
             _ => PrepareMediaExpansion(currentHeight)
         };
 
@@ -1846,7 +1833,6 @@ public partial class MainWindow
         {
             NotchView.Claude => (ClaudeViewWidth, _claudeViewHeight = MeasureClaudeViewHeight()),
             NotchView.Pi => (HomeViewWidth, MeasureHomeViewHeight()),
-            NotchView.Orchestra => (OrchestraViewWidth, MeasureOrchestraViewHeight()),
             _ => (SchoolViewWidth, MeasureSchoolViewHeight())
         };
         content.Width = width - content.Margin.Left - content.Margin.Right;

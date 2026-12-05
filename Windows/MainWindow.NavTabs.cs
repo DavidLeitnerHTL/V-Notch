@@ -424,9 +424,8 @@ public partial class MainWindow
             (_isClaudeView && item == ClaudeIconButton) ||
             (_isPiView && item == PiIconButton) ||
             (_isSchoolView && item == SchoolIconButton) ||
-            (IsOrchestraView && item == OrchestraIconButton) ||
             (_isAiUsageView && item == AiUsageIconButton) ||
-            (!_isAudioView && !_isTimerView && !_isSecondaryView && !_isCameraView && !_isAiUsageView && !_isClaudeView && !_isPiView && !_isSchoolView && !IsOrchestraView && item == HomeIconButton))
+            (!_isAudioView && !_isTimerView && !_isSecondaryView && !_isCameraView && !_isAiUsageView && !_isClaudeView && !_isPiView && !_isSchoolView && item == HomeIconButton))
         {
             targetOpacity = 1.0;
         }
@@ -597,13 +596,13 @@ public partial class MainWindow
             (_isAiUsageView && !visibleTokens.Contains("AiUsage")) ||
             (_isClaudeView && !visibleTokens.Contains("Claude")) ||
             (_isPiView && !visibleTokens.Contains("Pi")) ||
-            (_isSchoolView && !visibleTokens.Contains("School")) ||
-            (_transitionCoordinator.TargetView == NotchView.Orchestra && !visibleTokens.Contains("Orchestra")))
+            (_isSchoolView && !visibleTokens.Contains("School")))
         {
             NavigateToNotchView(NotchView.Media);
         }
 
-        ApplyOrchestraSetting(visibleTokens.Contains("Orchestra"));
+        // Orchestra's data feeds the Claude tab's worker pills and the Agents app; it no longer has a tab of its own.
+        ApplyOrchestraSetting(true);
         ResetAllNavTabTransforms();
         UpdateNavIconsActiveState();
     }
