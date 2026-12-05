@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using VNotch.Services.Agents;
@@ -25,10 +27,12 @@ public partial class MainWindow
         _agentsWriter = new AgentsSnapshotWriter(AgentsSnapshotWriter.DefaultPath, () => BuildAgentsSnapshot(data));
         data.Changed += _agentsWriter.Poke;
         _agentsWriter.Poke();
+        if (_claudeHookServer != null) _claudeHookServer.AgentsActions = new AgentsActionHandler(this);
     }
 
     private void StopAgentsSnapshot()
     {
+        if (_claudeHookServer != null) _claudeHookServer.AgentsActions = null;
         _agentsWriter?.Dispose();
         _agentsWriter = null;
     }
@@ -88,5 +92,59 @@ public partial class MainWindow
             return value;
         }
         catch (IOException) { return (null, null); }
+    }
+
+    private sealed class AgentsActionHandler(MainWindow window) : IAgentsActions
+    {
+        public string Token => AgentsToken;
+
+        public Task<AgentsActionResult> RunAsync(string kind, string id) =>
+            window.Dispatcher.InvokeAsync(() => window.RunAgentsActionAsync(kind, id)).Task.Unwrap();
+    }
+
+    /// <summary>Focus, transcript or stop for a Claude session or a running Orchestra worker.</summary>
+    private async Task<AgentsActionResult> RunAgentsActionAsync(string kind, string id)
+    {
+        if (_cleanedUp) return new(404, "V-Notch is closing");
+        if (_claudeTracker?.GetSessions().FirstOrDefault(session => session.Id == id) is { } session)
+        {
+            return kind switch
+            {
+                "focus" => OrchestraActions.OpenClaude(session.Cwd, session.Id, session.Title)
+                    ? AgentsActionResult.Ok : new(404, "The terminal could not be opened"),
+                "transcript" => OpenInEditor(session.TranscriptPath)
+                    ? AgentsActionResult.Ok : new(404, "The transcript was not found"),
+                _ => new(400, "Claude sessions are stopped in their terminal"),
+            };
+        }
+        var data = _orchestraData;
+        if (data?.Snapshot.Active.FirstOrDefault(run => run.Id == id) is not { } worker) return new(404, "Already finished");
+        switch (kind)
+        {
+            case "focus" when worker.Provider == "codex":
+                await OrchestraActions.OpenCodexApp(worker, data);
+                break;
+            case "focus" or "transcript":
+                await OrchestraActions.OpenRun(worker, data);
+                break;
+            case "stop":
+                await OrchestraActions.Stop(worker, data);
+                break;
+        }
+        return AgentsActionResult.Ok;
+    }
+
+    private static bool OpenInEditor(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Win32Exception)
+        {
+            Process.Start(new ProcessStartInfo("notepad.exe", $"\"{path}\"") { UseShellExecute = true })?.Dispose();
+        }
+        return true;
     }
 }
