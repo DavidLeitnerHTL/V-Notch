@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+using VNotch.Services;
 using VNotch.Services.Agents;
 using VNotch.Services.ClaudeCode;
 using VNotch.Services.Orchestra;
@@ -201,11 +202,11 @@ public partial class MainWindow
         public string Token => AgentsToken;
 
         public Task<AgentsActionResult> RunAsync(string kind, string id) =>
-            window.Dispatcher.InvokeAsync(() => window.RunAgentsActionAsync(kind, id)).Task.Unwrap();
+            window.Dispatcher.InvokeAsync(() => window.RunAgentsAction(kind, id)).Task;
     }
 
     /// <summary>Focus, transcript or stop for a Claude session or a running Orchestra worker.</summary>
-    private async Task<AgentsActionResult> RunAgentsActionAsync(string kind, string id)
+    private AgentsActionResult RunAgentsAction(string kind, string id)
     {
         if (_cleanedUp) return new(404, "V-Notch is closing");
         if (_claudeTracker?.GetSessions().FirstOrDefault(session => session.Id == id) is { } session)
@@ -221,18 +222,30 @@ public partial class MainWindow
         }
         var data = _orchestraData;
         if (data?.Snapshot.Active.FirstOrDefault(run => run.Id == id) is not { } worker) return new(404, "Already finished");
-        switch (kind)
+        // Answer the app first: Stop asks for confirmation and opening a run can take a while, longer than the app waits.
+        // These report their own problems in V-Notch.
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Normal, async () =>
         {
-            case "focus" when worker.Provider == "codex":
-                await OrchestraActions.OpenCodexApp(worker, data);
-                break;
-            case "focus" or "transcript":
-                await OrchestraActions.OpenRun(worker, data);
-                break;
-            case "stop":
-                await OrchestraActions.Stop(worker, data);
-                break;
-        }
+            try
+            {
+                switch (kind)
+                {
+                    case "focus" when worker.Provider == "codex":
+                        await OrchestraActions.OpenCodexApp(worker, data);
+                        break;
+                    case "focus" or "transcript":
+                        await OrchestraActions.OpenRun(worker, data);
+                        break;
+                    case "stop":
+                        await OrchestraActions.Stop(worker, data);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                RuntimeLog.Warn("Agents", $"Action {kind} failed: {ex.Message}");
+            }
+        });
         return AgentsActionResult.Ok;
     }
 
