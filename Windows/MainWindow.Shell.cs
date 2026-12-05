@@ -52,7 +52,7 @@ public partial class MainWindow
         FrameworkElement[] elements = [ExpandedContent, TimerContent, SecondaryContent, CameraContent,
             ClaudeContent, PiContent, SchoolContent, OrchestraContent, AudioContent,
             NavIconsPanel, NavIconsBackground, SharedSettingsHost,
-            SystemBackdrop, HomeBackdrop, SchoolBackdrop, ClaudeBackdrop];
+            SystemBackdrop, HomeBackdrop, SchoolBackdrop, ClaudeBackdrop, AgentsBackdrop];
         foreach (var element in elements)
         {
             ((Panel)element.Parent).Children.Remove(element);

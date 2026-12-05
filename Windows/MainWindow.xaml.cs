@@ -365,7 +365,7 @@ public partial class MainWindow : Window
         _updateCheckTimer.Tick += UpdateCheckTimer_Tick;
 
         Func<bool> isTopmostSuspended = () => _isTrayMenuOpen || _isUpdateTooltipOpen ||
-            (_clipboardTrayView?.IsContextMenuOpen ?? false) || IsOrchestraMenuOpen ||
+            (_clipboardTrayView?.IsContextMenuOpen ?? false) ||
             DateTime.UtcNow < _suspendTopmostUntilUtc;
         _zOrderManager = new ZOrderManager(
             getHwnd: () => _hwnd,
@@ -453,7 +453,7 @@ public partial class MainWindow : Window
         _hoverCollapseTimer.Stop();
         if (_isGestureActive) return;
         if (IsScreenCaptureActive) return;
-        if (IsKeyboardFocusWithin || IsOrchestraMenuOpen) return;
+        if (IsKeyboardFocusWithin) return;
         _hoverCollapseTimer.Interval = TimeSpan.FromMilliseconds(_settings.HoverCollapseDelay);
 
         if (_isDebugViewLocked || _isSecondaryView || _spotlightMorphSessionActive || _spotlightMorphOwnsNotchVisibility) return;

@@ -25,7 +25,14 @@ internal sealed class AgentsSnapshotWriter : IDisposable
         _heartbeat = new Timer(_ => WriteQuietly(), null, Heartbeat, Heartbeat);
     }
 
-    public static string DefaultPath => Path.Combine(AppPaths.LocalAppDataRoot, "agents.json");
+    /// <summary>Raised on the writer's thread with every snapshot that reached the file.</summary>
+    public event Action<AgentsSnapshot>? Written;
+
+    /// <summary>The agents.json in the local app data folder; VNOTCH_AGENTS_SNAPSHOT moves it (tests).</summary>
+    public static string DefaultPath =>
+        Environment.GetEnvironmentVariable("VNOTCH_AGENTS_SNAPSHOT") is { Length: > 0 } path
+            ? path
+            : Path.Combine(AppPaths.LocalAppDataRoot, "agents.json");
 
     public static string Serialize(AgentsSnapshot snapshot) => JsonSerializer.Serialize(snapshot, Options);
 
@@ -39,7 +46,8 @@ internal sealed class AgentsSnapshotWriter : IDisposable
     {
         lock (_gate)
         {
-            string json = Serialize(_build());
+            var snapshot = _build();
+            string json = Serialize(snapshot);
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             string temp = _path + ".tmp";
             File.WriteAllText(temp, json);
@@ -48,6 +56,7 @@ internal sealed class AgentsSnapshotWriter : IDisposable
                 try
                 {
                     File.Move(temp, _path, overwrite: true);
+                    Written?.Invoke(snapshot);
                     return;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 20)

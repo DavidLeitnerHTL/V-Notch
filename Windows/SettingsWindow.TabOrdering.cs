@@ -261,7 +261,7 @@ public partial class SettingsWindow
             iconBox.Child = new System.Windows.Shapes.Path { Data = def.Icon, Fill = VNotch.Services.UiPalette.PrimaryBrush };
             leftStack.Children.Add(iconBox);
 
-            string title = def.LocKey == null ? token : Loc.Get(def.LocKey);
+            string title = def.LocKey == null ? (token == "Orchestra" ? "Agents" : token) : Loc.Get(def.LocKey);
             var titleText = new TextBlock { Text = title, Style = valueTextStyle, VerticalAlignment = VerticalAlignment.Center };
             leftStack.Children.Add(titleText);
 

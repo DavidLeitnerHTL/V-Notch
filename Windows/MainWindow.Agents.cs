@@ -3,6 +3,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
 using VNotch.Services.Agents;
 using VNotch.Services.ClaudeCode;
 using VNotch.Services.Orchestra;
@@ -18,14 +21,29 @@ public partial class MainWindow
     private readonly ConcurrentDictionary<string, (long Length, DateTime Written, (string?, string?) Value)> _claudeModels = new();
     private readonly ConcurrentDictionary<string, string> _codexSessionFiles = new();
     private AgentsSnapshotWriter? _agentsWriter;
+    private AgentsSnapshot? _agentsLatest;
+    private DispatcherTimer? _agentsGlanceClock;
+    private bool _orchestraLayoutQueued;
 
     internal static string AgentsToken { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
     private void StartAgentsSnapshot(OrchestraData data)
     {
         _agentsWriter?.Dispose();
-        _agentsWriter = new AgentsSnapshotWriter(AgentsSnapshotWriter.DefaultPath, () => BuildAgentsSnapshot(data));
+        var writer = new AgentsSnapshotWriter(AgentsSnapshotWriter.DefaultPath, () => BuildAgentsSnapshot(data));
+        _agentsWriter = writer;
+        writer.Written += snapshot => Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (!ReferenceEquals(writer, _agentsWriter)) return;
+            _agentsLatest = snapshot;
+            PresentAgentsGlance();
+        });
         data.Changed += _agentsWriter.Poke;
+        OrchestraContent.IsVisibleChanged -= OnOrchestraContentVisibleChanged;
+        OrchestraContent.IsVisibleChanged += OnOrchestraContentVisibleChanged;
+        // Claude's sand, a warmer rose and Codex's blue, faint, like the home and school tabs.
+        AgentsBackdrop.Intensity = .25;
+        AgentsBackdrop.SetMood(Color.FromRgb(0xE6, 0xC8, 0x8F), Color.FromRgb(0xD4, 0x9A, 0x82), Color.FromRgb(0x8F, 0xA9, 0xC4), 0);
         _agentsWriter.Poke();
         if (_claudeHookServer != null) _claudeHookServer.AgentsActions = new AgentsActionHandler(this);
     }
@@ -33,6 +51,9 @@ public partial class MainWindow
     private void StopAgentsSnapshot()
     {
         if (_claudeHookServer != null) _claudeHookServer.AgentsActions = null;
+        OrchestraContent.IsVisibleChanged -= OnOrchestraContentVisibleChanged;
+        _agentsGlanceClock?.Stop();
+        _agentsLatest = null;
         _agentsWriter?.Dispose();
         _agentsWriter = null;
     }
@@ -42,6 +63,87 @@ public partial class MainWindow
     {
         _claudeSpans.Observe(sessions, DateTimeOffset.UtcNow);
         _agentsWriter?.Poke();
+    }
+
+    private void PresentAgentsGlance()
+    {
+        if (_cleanedUp || _orchestraView == null || _agentsLatest == null) return;
+        _orchestraView.Show(AgentsGlanceModel.From(_agentsLatest, DateTimeOffset.UtcNow, TimeZoneInfo.Local));
+    }
+
+    // Elapsed times and "quiet" only need to move while the tab is on screen.
+    private void OnOrchestraContentVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (OrchestraContent.IsVisible)
+        {
+            _agentsGlanceClock ??= CreateAgentsGlanceClock();
+            PresentAgentsGlance();
+            _agentsGlanceClock.Start();
+            AgentsBackdrop.SetDrifting(true);
+        }
+        else
+        {
+            _agentsGlanceClock?.Stop();
+            AgentsBackdrop.SetDrifting(false);
+        }
+    }
+
+    private DispatcherTimer CreateAgentsGlanceClock()
+    {
+        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) => PresentAgentsGlance();
+        return timer;
+    }
+
+    private void OpenAgentsApp()
+    {
+        if (AgentsAppLauncher.Open()) return;
+        MessageBox.Show($"The Agents app was not found at {AgentsAppLauncher.ExePath}.", "Agents",
+            MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private double MeasureOrchestraViewHeight()
+    {
+        if (_orchestraView == null) return _expandedHeight;
+        PresentAgentsGlance();
+        double width = Math.Max(0, OrchestraViewWidth - OrchestraContent.Margin.Left - OrchestraContent.Margin.Right);
+        _orchestraView.Measure(new Size(width, double.PositiveInfinity));
+        return Math.Ceiling(Math.Max(_expandedHeight,
+            _orchestraView.DesiredSize.Height + OrchestraContent.Margin.Top + OrchestraContent.Margin.Bottom));
+    }
+
+    private void FitOrchestraView()
+    {
+        double height = MeasureOrchestraViewHeight();
+        OrchestraContent.Width = OrchestraViewWidth - OrchestraContent.Margin.Left - OrchestraContent.Margin.Right;
+        OrchestraContent.Height = Math.Max(0, height - OrchestraContent.Margin.Top - OrchestraContent.Margin.Bottom);
+        ResizeHostWindowHeight(height);
+        NotchBorder.BeginAnimation(HeightProperty, null);
+        NotchBorder.Height = height;
+    }
+
+    private void ScheduleOrchestraLayout()
+    {
+        if (_orchestraLayoutQueued || _cleanedUp) return;
+        _orchestraLayoutQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            _orchestraLayoutQueued = false;
+            if (_cleanedUp || _orchestraView == null) return;
+            if (!_isAnimating)
+            {
+                if (_isExpanded && IsOrchestraView) FitOrchestraView();
+                return;
+            }
+            // A row came while the notch was opening (it is not "expanded" yet): fit once the shell has settled.
+            var retry = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
+            retry.Tick += (_, _) =>
+            {
+                retry.Stop();
+                ScheduleOrchestraLayout();
+            };
+            retry.Start();
+        });
     }
 
     private AgentsSnapshot BuildAgentsSnapshot(OrchestraData data)

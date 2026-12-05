@@ -862,7 +862,7 @@ public partial class MainWindow
             _isSecondaryView = false;
             _isAudioView = false;
             VNotch.Presenters.NotchContentTransitionPresenter.ClearTransformAndEffects(OrchestraContent);
-            ResizeHostWindowHeight(OrchestraViewHeight);
+            ResizeHostWindowHeight(MeasureOrchestraViewHeight());
         }
         else if (effectiveTarget == VNotch.Models.NotchView.AiUsage)
         {
@@ -1846,7 +1846,7 @@ public partial class MainWindow
         {
             NotchView.Claude => (ClaudeViewWidth, _claudeViewHeight = MeasureClaudeViewHeight()),
             NotchView.Pi => (HomeViewWidth, MeasureHomeViewHeight()),
-            NotchView.Orchestra => (OrchestraViewWidth, OrchestraViewHeight),
+            NotchView.Orchestra => (OrchestraViewWidth, MeasureOrchestraViewHeight()),
             _ => (SchoolViewWidth, MeasureSchoolViewHeight())
         };
         content.Width = width - content.Margin.Left - content.Margin.Right;

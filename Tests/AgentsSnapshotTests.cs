@@ -181,7 +181,7 @@ public sealed class AgentsSnapshotTests
     }
 
     [Fact]
-    public void WritesAtomically()
+    public async Task WritesAtomically()
     {
         string path = Path.Combine(Directory.CreateTempSubdirectory("agents-").FullName, "agents.json");
         int seq = 0;
@@ -199,9 +199,28 @@ public sealed class AgentsSnapshotTests
         });
         for (int i = 0; i < 200; i++) writer.WriteNow();
         stop.Cancel();
-        reader.Wait();
+        await reader;
         Assert.Equal(0, bad);
         Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public void TestsNeverWriteTheRealSnapshot()
+    {
+        Assert.StartsWith(Path.GetTempPath(), AgentsSnapshotWriter.DefaultPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void WriterReportsEverySnapshotItWrites()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"agents-{Guid.NewGuid():N}.json");
+        var built = AgentsSnapshotBuilder.Build(Inputs());
+        using var writer = new AgentsSnapshotWriter(path, () => built);
+        AgentsSnapshot? seen = null;
+        writer.Written += snapshot => seen = snapshot;
+        writer.WriteNow();
+        File.Delete(path);
+        Assert.Same(built, seen);
     }
 
     [Fact]

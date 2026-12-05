@@ -1268,7 +1268,7 @@
                         <Grid x:Name="SpotlightReturnContentHost">
                         <ctrl:GlassClipGrid x:Name="NotchContent" Margin="0" SizeChanged="NotchContent_SizeChanged" RenderOptions.ClearTypeHint="Enabled" UseLayoutRounding="False" SnapsToDevicePixels="False">
 
-                    <!-- The colour fields of the system, home, school and Claude tabs, behind everything; each fades in and out with its tab. -->
+                    <!-- The colour fields of the system, home, school, Claude and Agents tabs, behind everything; each fades in and out with its tab. -->
                     <ctrl:MoodBackdrop x:Name="SystemBackdrop"
                                        Panel.ZIndex="-1"
                                        Opacity="{Binding Opacity, ElementName=TimerContent}"
@@ -1286,6 +1286,10 @@
                                        Background="#030303"
                                        Opacity="{Binding Opacity, ElementName=ClaudeContent}"
                                        Visibility="{Binding Visibility, ElementName=ClaudeContent}"/>
+                    <ctrl:MoodBackdrop x:Name="AgentsBackdrop"
+                                       Panel.ZIndex="-1"
+                                       Opacity="{Binding Opacity, ElementName=OrchestraContent}"
+                                       Visibility="{Binding Visibility, ElementName=OrchestraContent}"/>
 
 
 
@@ -1544,7 +1548,7 @@
                                           Fill="{x:Static svc:UiPalette.PrimaryBrush}"/>
                                 </Viewbox>
                             </ctrl:ActionBorder>
-                            <ctrl:ActionBorder x:Name="OrchestraIconButton" AutomationProperties.Name="Orchestra"
+                            <ctrl:ActionBorder x:Name="OrchestraIconButton" AutomationProperties.Name="Agents"
                                     Tag="Orchestra"
                                     Width="22" Height="22"
                                     Background="Transparent"

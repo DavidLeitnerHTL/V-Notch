@@ -16,12 +16,10 @@ namespace VNotch;
 
 public partial class MainWindow
 {
-    private const double OrchestraViewWidth = 580;
-    private const double OrchestraViewHeight = 400;
+    private const double OrchestraViewWidth = 520;
     private static readonly ImageSource OrchestraPillIcon = CreateOrchestraPillIcon();
     private OrchestraData? _orchestraData;
-    private OrchestraGraphView? _orchestraView;
-    private OrchestraGraphWindow? _orchestraWindow;
+    private AgentsGlanceView? _orchestraView;
     private DispatcherTimer? _orchestraClock;
     private bool _orchestraPill;
     private string? _orchestraPillRunId;
@@ -40,8 +38,6 @@ public partial class MainWindow
         _claudeLiveSessions = _orchestraClaudeSessions
             .Where(s => s.Status is ClaudeSessionStatus.Working or ClaudeSessionStatus.Waiting).ToList();
         if (!wasLive && _claudeLiveSession != null && _orchestraData != null) WakeFromIdle();
-        _orchestraView?.UpdateClaudeSessions(_orchestraClaudeSessions);
-        _orchestraWindow?.UpdateClaudeSessions(_orchestraClaudeSessions);
         ArrangeLiveActivities(_currentMediaInfo, applyCompact: true);
         SyncOrchestraLiveClock();
         RefreshOrchestraPill();
@@ -66,7 +62,7 @@ public partial class MainWindow
         }
         if (lead != null)
         {
-            OrchestraLiveIcon.Fill = OrchestraLiveStatus.Foreground = OrchestraGraphView.ClaudeStatusBrush(lead.Status);
+            OrchestraLiveIcon.Fill = OrchestraLiveStatus.Foreground = ClaudeStatusColors.Of(lead.Status);
             OrchestraLiveStatus.Text = Loc.Get(ClaudeStatusKey(lead));
         }
         if (lead == null && (orb == null || !_bubbleOpen))
@@ -94,7 +90,6 @@ public partial class MainWindow
     private bool IsOrchestraView => _transitionCoordinator?.CurrentView == NotchView.Orchestra;
     private bool IsOrchestraPillShown => _isClaudeNotificationVisible && _orchestraPill;
     private bool HasRunningOrchestraJob => _settings?.ShowCodexJobsInNotch == true && _orchestraData?.Snapshot.Active.Count > 0;
-    private bool IsOrchestraMenuOpen => _orchestraView?.IsMenuOpen == true;
 
     private void ApplyOrchestraSetting(bool enabled)
     {
@@ -111,12 +106,10 @@ public partial class MainWindow
 
         var data = new OrchestraData();
         _orchestraData = data;
-        var view = new OrchestraGraphView(compact: true, data)
-        {
-            ReadClaudeLimit = () => _claudeUsage?.Latest?.FiveHour
-        };
+        var view = new AgentsGlanceView();
         _orchestraView = view;
-        view.OpenLargeRequested += OpenOrchestraFromPanel;
+        view.OpenAppRequested += OpenAgentsApp;
+        view.ContentSizeChanged += ScheduleOrchestraLayout;
         OrchestraContent.Children.Add(view);
         _orchestraClock ??= CreateOrchestraClock();
         data.Changed += () => Dispatcher.BeginInvoke(DispatcherPriority.Background, () => PresentOrchestra(data));
@@ -131,11 +124,10 @@ public partial class MainWindow
     {
         StopAgentsSnapshot();
         _orchestraClock?.Stop();
-        _orchestraWindow?.Close();
-        _orchestraWindow = null;
         if (_orchestraView != null)
         {
-            _orchestraView.OpenLargeRequested -= OpenOrchestraFromPanel;
+            _orchestraView.OpenAppRequested -= OpenAgentsApp;
+            _orchestraView.ContentSizeChanged -= ScheduleOrchestraLayout;
             OrchestraContent.Children.Remove(_orchestraView);
             _orchestraView = null;
         }
@@ -154,8 +146,6 @@ public partial class MainWindow
     {
         if (_cleanedUp || !ReferenceEquals(data, _orchestraData)) return;
         var snapshot = data.Snapshot;
-        _orchestraView?.Update(snapshot);
-        _orchestraWindow?.Update(snapshot);
         if (HasRunningOrchestraJob)
         {
             if (_orchestraClock?.IsEnabled == false) WakeFromIdle();
@@ -233,32 +223,10 @@ public partial class MainWindow
         if (!IsOrchestraPillShown || IsSpeakerDragSwitch) return;
         e.Handled = true;
         var menu = new ContextMenu { PlacementTarget = ClaudeNotification, Placement = PlacementMode.MousePoint };
-        var open = new MenuItem { Header = "Open full graph" };
-        open.Click += (_, _) => OpenOrchestraWindow(fromPanel: false);
+        var open = new MenuItem { Header = "Open Agents" };
+        open.Click += (_, _) => OpenAgentsApp();
         menu.Items.Add(open);
         menu.IsOpen = true;
-    }
-
-    private void OpenOrchestraFromPanel() => OpenOrchestraWindow(fromPanel: true);
-
-    private void OpenOrchestraWindow(bool fromPanel)
-    {
-        if (_orchestraData == null) return;
-        if (_orchestraWindow == null)
-        {
-            var window = new OrchestraGraphWindow(_orchestraData)
-            {
-                ReadClaudeLimit = () => _claudeUsage?.Latest?.FiveHour
-            };
-            window.Closed += (_, _) => _orchestraWindow = null;
-            _orchestraWindow = window;
-        }
-        _orchestraWindow.Update(_orchestraData.Snapshot);
-        _orchestraWindow.UpdateClaudeSessions(_orchestraClaudeSessions);
-        if (fromPanel && _orchestraView != null) _orchestraWindow.ShowSelectionFrom(_orchestraView);
-        if (!_orchestraWindow.IsVisible) _orchestraWindow.Show();
-        if (_orchestraWindow.WindowState == WindowState.Minimized) _orchestraWindow.WindowState = WindowState.Normal;
-        _orchestraWindow.Activate();
     }
 
     private static readonly TimeSpan ClaudePeekDelay = TimeSpan.FromMilliseconds(350);
@@ -306,7 +274,7 @@ public partial class MainWindow
         if (_mainActivity != LiveActivity.Claude) return;
 
         _orchestraPeekTimer?.Stop();
-        if (!ShowNotchPill(session.Name, ClaudePeekStatus(session), appIcon: OrchestraPillIcon, isClaude: false, tap: null, accent: OrchestraGraphView.ClaudeStatusBrush(session.Status))) return;
+        if (!ShowNotchPill(session.Name, ClaudePeekStatus(session), appIcon: OrchestraPillIcon, isClaude: false, tap: null, accent: ClaudeStatusColors.Of(session.Status))) return;
         // Stays while hovered; leaving starts a short linger instead.
         _isOrchestraPeek = true;
         _claudeNotificationTimer?.Stop();
